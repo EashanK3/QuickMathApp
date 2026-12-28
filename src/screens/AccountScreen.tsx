@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { AccountUser, signIn, signUp } from "../account";
+import { AppError, describeError, userError } from "../errors";
+import ErrorNotice from "../components/ErrorNotice";
 import { T } from "../theme";
 
 interface Props {
@@ -18,18 +20,19 @@ export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: P
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function submit() {
+    const where = mode === "signIn" ? "Sign in" : "Create account";
     setError(null);
     setNotice(null);
     if (!email.trim() || !password) {
-      setError("Enter your email and a password.");
+      setError(userError("Enter your email and a password.", where));
       return;
     }
     if (mode === "signUp" && password.length < MIN_PASSWORD) {
-      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
+      setError(userError(`Password must be at least ${MIN_PASSWORD} characters.`, where));
       return;
     }
     setBusy(true);
@@ -47,7 +50,7 @@ export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: P
       }
       setPassword("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(await describeError(e, where));
     } finally {
       setBusy(false);
     }
@@ -55,8 +58,11 @@ export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: P
 
   async function signOutPressed() {
     setBusy(true);
+    setError(null);
     try {
       await onSignOut();
+    } catch (e) {
+      setError(await describeError(e, "Sign out"));
     } finally {
       setBusy(false);
     }
@@ -79,6 +85,7 @@ export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: P
           <Pressable style={[s.secondaryBtn, busy && { opacity: 0.6 }]} onPress={signOutPressed} disabled={busy}>
             <Text style={s.secondaryBtnText}>Sign out</Text>
           </Pressable>
+          <ErrorNotice error={error} />
         </>
       ) : (
         <>
@@ -118,7 +125,7 @@ export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: P
             />
           </View>
 
-          {error && <Text style={s.error}>{error}</Text>}
+          <ErrorNotice error={error} />
           {notice && <Text style={s.notice}>{notice}</Text>}
 
           <Pressable style={[s.primaryBtn, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
@@ -165,7 +172,6 @@ const s = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
-  error: { color: T.red, fontSize: 13, marginTop: 12 },
   notice: { color: T.green, fontSize: 13, marginTop: 12, lineHeight: 19 },
   primaryBtn: {
     backgroundColor: T.accent,

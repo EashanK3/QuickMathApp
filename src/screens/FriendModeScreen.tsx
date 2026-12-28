@@ -4,6 +4,7 @@ import { OperationKey, Profile } from "../types";
 import { OPERATION_META, rungIndexForRating } from "../ladders";
 import { T } from "../theme";
 import { useFriendMatch } from "../multiplayer/useFriendMatch";
+import ErrorNotice from "../components/ErrorNotice";
 
 interface Props {
   profile: Profile;
@@ -179,7 +180,7 @@ export default function FriendModeScreen({ profile, onBack }: Props) {
         point. Casual only; doesn't touch ranked rating.
       </Text>
 
-      {state.error && <Text style={s.errorText}>{state.error}</Text>}
+      <ErrorNotice error={state.error} style={{ marginTop: 0, marginBottom: 12 }} />
 
       <TextInput
         style={s.nameInput}
@@ -228,7 +229,6 @@ const s = StyleSheet.create({
   back: { position: "absolute", top: 56, left: 20 },
   h1: { color: T.text, fontSize: 24, fontWeight: "700", marginBottom: 10, textAlign: "center" },
   sub: { color: T.textDim, fontSize: 13, lineHeight: 19, marginTop: 4, marginBottom: 20 },
-  errorText: { color: T.red, fontSize: 13, marginBottom: 12 },
   nameInput: {
     backgroundColor: T.surface,
     borderColor: T.border,

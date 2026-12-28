@@ -9,6 +9,7 @@ import { AISettings, DEFAULT_AI_SETTINGS, autoOllamaHost, effectiveOllamaHost, l
 import { summarizePatterns } from "../ai/patternSummary";
 import { useAICall } from "../hooks/useAICall";
 import { useOllamaReachable } from "../hooks/useOllamaReachable";
+import ErrorNotice from "../components/ErrorNotice";
 
 interface Props {
   profile: Profile;
@@ -121,7 +122,7 @@ export default function ProfileScreen({ profile, onBack }: Props) {
             </Text>
           </Pressable>
         )}
-        {patternSummary.error && <Text style={s.aiError}>{patternSummary.error}</Text>}
+        <ErrorNotice error={patternSummary.error} align="center" />
         {patternSummary.result && (
           <>
             <View style={s.aiResultCard}>
@@ -246,7 +247,6 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   summaryBtn: { marginTop: 14, alignItems: "center" },
-  aiError: { color: T.textFaint, fontSize: 12, marginTop: 10, textAlign: "center" },
   aiResultCard: { marginTop: 14, backgroundColor: T.surfaceRaised, borderRadius: 10, padding: 12 },
   aiResultText: { color: T.text, fontSize: 13, lineHeight: 19 },
 });

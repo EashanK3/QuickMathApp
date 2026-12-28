@@ -110,17 +110,11 @@ export async function syncProfile(
   return local;
 }
 
-// Supabase's error messages, reworded where the original is unclear to players.
-function friendlyAuthError(message: string): string {
-  if (/invalid login credentials/i.test(message)) return "Wrong email or password.";
-  if (/email not confirmed/i.test(message)) return "Confirm your email first — check your inbox for the link.";
-  if (/already registered/i.test(message)) return "That email already has an account. Sign in instead.";
-  return message;
-}
-
+// Errors are thrown as Supabase reports them; the screen turns them into
+// player-facing messages with describeError (src/errors.ts).
 export async function signIn(email: string, password: string): Promise<AccountUser> {
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-  if (error) throw new Error(friendlyAuthError(error.message));
+  if (error) throw error;
   const user = toAccountUser(data.user);
   if (!user) throw new Error("Sign-in failed. Try again.");
   return user;
@@ -130,7 +124,7 @@ export async function signIn(email: string, password: string): Promise<AccountUs
 // Supabase sent a confirmation email that must be opened before signing in.
 export async function signUp(email: string, password: string): Promise<AccountUser | null> {
   const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
-  if (error) throw new Error(friendlyAuthError(error.message));
+  if (error) throw error;
   return data.session ? toAccountUser(data.user) : null;
 }
 

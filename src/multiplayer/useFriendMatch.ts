@@ -6,12 +6,13 @@ import { supabase } from "../supabaseConfig";
 import { generateRoomCode } from "./roomCode";
 import { getPlayerId } from "./playerId";
 import { QUESTIONS_PER_MATCH, Room, RoomAnswer, RoomPlayer, RoomQuestion } from "./types";
+import { AppError, describeError, userError } from "../errors";
 
 export type MatchPhase = "menu" | "creating" | "joining" | "lobby" | "match" | "roundResult" | "summary";
 
 export interface FriendMatchState {
   phase: MatchPhase;
-  error: string | null;
+  error: AppError | null;
   room: Room | null;
   players: RoomPlayer[];
   myPlayerId: string;
@@ -252,7 +253,8 @@ export function useFriendMatch() {
           players: [{ ...me, id: "", joined_at: new Date().toISOString() } as RoomPlayer],
         }));
       } catch (e) {
-        setState((s) => ({ ...s, phase: "menu", error: friendlyError(e) }));
+        const error = await describeError(e, "Friend mode: create room");
+        setState((s) => ({ ...s, phase: "menu", error }));
       }
     },
     [subscribeToRoom]
@@ -268,7 +270,10 @@ export function useFriendMatch() {
           .select()
           .eq("code", code.trim().toUpperCase())
           .single();
-        if (roomErr || !room) throw new Error("No room with that code — check it and try again.");
+        // PGRST116 = no matching row, i.e. a wrong code. Anything else (like
+        // the server being unreachable) is not the player's fault.
+        if (roomErr && roomErr.code !== "PGRST116") throw roomErr;
+        if (!room) throw userError("No room with that code. Check it and try again.", "Friend mode: join room");
 
         const me: Partial<RoomPlayer> = {
           room_id: room.id,
@@ -298,7 +303,8 @@ export function useFriendMatch() {
         // ever calls advanceMatch — simpler than reasoning about two clients
         // racing on the unique constraint.
       } catch (e) {
-        setState((s) => ({ ...s, phase: "menu", error: friendlyError(e) }));
+        const error = await describeError(e, "Friend mode: join room");
+        setState((s) => ({ ...s, phase: "menu", error }));
       }
     },
     [subscribeToRoom]
@@ -336,9 +342,4 @@ export function useFriendMatch() {
   }, [teardown]);
 
   return { state, createRoom, joinRoom, submitAnswer, leaveMatch };
-}
-
-function friendlyError(e: unknown): string {
-  if (e instanceof Error) return e.message;
-  return "Something went wrong — check your connection and try again.";
 }

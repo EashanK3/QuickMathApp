@@ -11,6 +11,7 @@ import ShieldStrip from "../components/ShieldStrip";
 import { usePulse } from "../hooks/usePulse";
 import { useAICall } from "../hooks/useAICall";
 import { useOllamaReachable } from "../hooks/useOllamaReachable";
+import ErrorNotice from "../components/ErrorNotice";
 import { AISettings, DEFAULT_AI_SETTINGS, effectiveOllamaHost, loadAISettings } from "../aiSettings";
 import { explainMistake } from "../ai/mistakeSummary";
 
@@ -279,7 +280,7 @@ export default function PracticeScreen(props: Props) {
                     </Text>
                   </Pressable>
                 )}
-                {aiExplain.error && <Text style={s.aiError}>{aiExplain.error}</Text>}
+                <ErrorNotice error={aiExplain.error} align="center" style={{ marginTop: 0 }} />
                 {aiExplain.result && (
                   <View style={s.aiCard}>
                     <Text style={s.aiCardText}>{aiExplain.result}</Text>
@@ -371,5 +372,4 @@ const s = StyleSheet.create({
     padding: 14,
   },
   aiCardText: { color: T.text, fontSize: 13, lineHeight: 19 },
-  aiError: { color: T.textFaint, fontSize: 12, textAlign: "center" },
 });

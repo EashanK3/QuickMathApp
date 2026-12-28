@@ -132,3 +132,21 @@ export async function signOut(): Promise<void> {
   await flushCloudSave();
   await supabase.auth.signOut();
 }
+
+// Permanently deletes the signed-in account; its saved progress goes with it
+// (profiles.user_id is ON DELETE CASCADE). The App Store requires in-app
+// deletion for any app that lets players create an account. Runs the
+// delete_own_account function from supabase/schema.sql.
+export async function deleteAccount(): Promise<void> {
+  // A queued save would otherwise try to re-create the deleted account's row.
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  pending = null;
+  await sending;
+  const { error } = await supabase.rpc("delete_own_account");
+  if (error) throw error;
+  // "local": the server session is already gone with the account.
+  await supabase.auth.signOut({ scope: "local" });
+}

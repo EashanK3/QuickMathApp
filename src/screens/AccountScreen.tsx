@@ -10,18 +10,21 @@ interface Props {
   // Called after a successful sign-in; App syncs the profile with the account.
   onSignedIn: (user: AccountUser) => Promise<void>;
   onSignOut: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
   onBack: () => void;
 }
 
 const MIN_PASSWORD = 6; // Supabase's default minimum
 
-export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: Props) {
+export default function AccountScreen({ user, onSignedIn, onSignOut, onDeleteAccount, onBack }: Props) {
   const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Deleting is permanent, so it takes a second, clearly worded tap.
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   async function submit() {
     const where = mode === "signIn" ? "Sign in" : "Create account";
@@ -68,6 +71,20 @@ export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: P
     }
   }
 
+  async function deletePressed() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onDeleteAccount();
+      setConfirmingDelete(false);
+      setNotice("Your account and its saved progress were deleted.");
+    } catch (e) {
+      setError(await describeError(e, "Delete account"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <ScrollView style={s.root} contentContainerStyle={{ padding: 20, paddingTop: 56 }} keyboardShouldPersistTaps="handled">
       <Pressable onPress={onBack}>
@@ -85,6 +102,24 @@ export default function AccountScreen({ user, onSignedIn, onSignOut, onBack }: P
           <Pressable style={[s.secondaryBtn, busy && { opacity: 0.6 }]} onPress={signOutPressed} disabled={busy}>
             <Text style={s.secondaryBtnText}>Sign out</Text>
           </Pressable>
+
+          {confirmingDelete ? (
+            <View style={[s.card, { marginTop: 24 }]}>
+              <Text style={s.deleteWarning}>
+                This permanently deletes your account and the progress saved to it. It can't be undone.
+              </Text>
+              <Pressable style={[s.deleteBtn, busy && { opacity: 0.6 }]} onPress={deletePressed} disabled={busy}>
+                <Text style={s.deleteBtnText}>Yes, delete my account</Text>
+              </Pressable>
+              <Pressable style={s.cancelBtn} onPress={() => setConfirmingDelete(false)} disabled={busy}>
+                <Text style={{ color: T.textDim, fontSize: 14 }}>Cancel</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable style={s.cancelBtn} onPress={() => setConfirmingDelete(true)} disabled={busy}>
+              <Text style={s.deleteLink}>Delete account</Text>
+            </Pressable>
+          )}
           <ErrorNotice error={error} />
         </>
       ) : (
@@ -190,4 +225,15 @@ const s = StyleSheet.create({
     marginTop: 16,
   },
   secondaryBtnText: { color: T.text, fontWeight: "600", fontSize: 15 },
+  deleteLink: { color: T.red, fontSize: 14 },
+  deleteWarning: { color: T.text, fontSize: 14, lineHeight: 20 },
+  deleteBtn: {
+    backgroundColor: T.red,
+    borderRadius: 10,
+    paddingVertical: 13,
+    alignItems: "center",
+    marginTop: 14,
+  },
+  deleteBtnText: { color: T.bg, fontWeight: "600", fontSize: 15 },
+  cancelBtn: { alignItems: "center", paddingVertical: 12, marginTop: 8 },
 });

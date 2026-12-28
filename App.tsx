@@ -10,7 +10,7 @@ import {
   appendSessionRecord,
   sessionRecordFromSummary,
 } from "./src/storage";
-import { AccountUser, getSignedInUser, queueCloudSave, signOut, syncProfile } from "./src/account";
+import { AccountUser, deleteAccount, getSignedInUser, queueCloudSave, signOut, syncProfile } from "./src/account";
 import { supabase } from "./src/supabaseConfig";
 import AccountScreen from "./src/screens/AccountScreen";
 import ErrorBoundary from "./src/components/ErrorBoundary";
@@ -101,6 +101,16 @@ function AppContent() {
   // fresh guest profile so the next person doesn't inherit it.
   async function handleSignOut() {
     await signOut();
+    const fresh = freshProfile();
+    setUser(null);
+    setProfile(fresh);
+    saveProfile(fresh);
+  }
+
+  // Same reset as signing out: the deleted account's progress shouldn't
+  // linger on this device as a guest profile.
+  async function handleDeleteAccount() {
+    await deleteAccount();
     const fresh = freshProfile();
     setUser(null);
     setProfile(fresh);
@@ -200,6 +210,7 @@ function AppContent() {
           user={user}
           onSignedIn={handleSignedIn}
           onSignOut={handleSignOut}
+          onDeleteAccount={handleDeleteAccount}
           onBack={() => setScreen({ name: "home" })}
         />
       )}

@@ -4,7 +4,7 @@ import { AppError } from "./errors";
 
 // Where "Report this problem" sends reports. While this is empty, the report
 // button is hidden.
-export const SUPPORT_EMAIL = "";
+export const SUPPORT_EMAIL = "eashankumar2016@gmail.com";
 
 export const canReport = SUPPORT_EMAIL.trim() !== "";
 

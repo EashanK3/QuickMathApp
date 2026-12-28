@@ -113,3 +113,20 @@ create policy "players update own profile" on profiles for update to authenticat
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 grant select, insert, update on profiles to authenticated;
+
+-- Account deletion (the App Store requires it in-app for any app with sign-up).
+-- Deletes only the caller's own auth user; their profiles row follows via
+-- ON DELETE CASCADE. security definer is needed because players can't touch
+-- auth.users directly; auth.uid() is null for signed-out callers, so they
+-- delete nothing.
+create or replace function public.delete_own_account()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from auth.users where id = auth.uid();
+$$;
+
+revoke execute on function public.delete_own_account() from public, anon;
+grant execute on function public.delete_own_account() to authenticated;

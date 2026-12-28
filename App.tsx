@@ -10,9 +10,10 @@ import {
   appendSessionRecord,
   sessionRecordFromSummary,
 } from "./src/storage";
-import { AccountUser, getSignedInUser, queueCloudSave, signOut, syncProfile } from "./src/account";
+import { AccountUser, deleteAccount, getSignedInUser, queueCloudSave, signOut, syncProfile } from "./src/account";
 import { supabase } from "./src/supabaseConfig";
 import AccountScreen from "./src/screens/AccountScreen";
+import ErrorBoundary from "./src/components/ErrorBoundary";
 import HomeScreen from "./src/screens/HomeScreen";
 import PracticeScreen from "./src/screens/PracticeScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
@@ -41,7 +42,16 @@ function drawerDestinationFor(screen: Screen): DrawerDestination {
   return "home";
 }
 
+// Any crash on screen shows a "not your fault" page instead of a blank app.
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  );
+}
+
+function AppContent() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [user, setUser] = useState<AccountUser | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: "home" });
@@ -91,6 +101,16 @@ export default function App() {
   // fresh guest profile so the next person doesn't inherit it.
   async function handleSignOut() {
     await signOut();
+    const fresh = freshProfile();
+    setUser(null);
+    setProfile(fresh);
+    saveProfile(fresh);
+  }
+
+  // Same reset as signing out: the deleted account's progress shouldn't
+  // linger on this device as a guest profile.
+  async function handleDeleteAccount() {
+    await deleteAccount();
     const fresh = freshProfile();
     setUser(null);
     setProfile(fresh);
@@ -190,6 +210,7 @@ export default function App() {
           user={user}
           onSignedIn={handleSignedIn}
           onSignOut={handleSignOut}
+          onDeleteAccount={handleDeleteAccount}
           onBack={() => setScreen({ name: "home" })}
         />
       )}

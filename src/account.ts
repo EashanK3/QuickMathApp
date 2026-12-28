@@ -110,17 +110,11 @@ export async function syncProfile(
   return local;
 }
 
-// Supabase's error messages, reworded where the original is unclear to players.
-function friendlyAuthError(message: string): string {
-  if (/invalid login credentials/i.test(message)) return "Wrong email or password.";
-  if (/email not confirmed/i.test(message)) return "Confirm your email first — check your inbox for the link.";
-  if (/already registered/i.test(message)) return "That email already has an account. Sign in instead.";
-  return message;
-}
-
+// Errors are thrown as Supabase reports them; the screen turns them into
+// player-facing messages with describeError (src/errors.ts).
 export async function signIn(email: string, password: string): Promise<AccountUser> {
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-  if (error) throw new Error(friendlyAuthError(error.message));
+  if (error) throw error;
   const user = toAccountUser(data.user);
   if (!user) throw new Error("Sign-in failed. Try again.");
   return user;
@@ -130,11 +124,29 @@ export async function signIn(email: string, password: string): Promise<AccountUs
 // Supabase sent a confirmation email that must be opened before signing in.
 export async function signUp(email: string, password: string): Promise<AccountUser | null> {
   const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
-  if (error) throw new Error(friendlyAuthError(error.message));
+  if (error) throw error;
   return data.session ? toAccountUser(data.user) : null;
 }
 
 export async function signOut(): Promise<void> {
   await flushCloudSave();
   await supabase.auth.signOut();
+}
+
+// Permanently deletes the signed-in account; its saved progress goes with it
+// (profiles.user_id is ON DELETE CASCADE). The App Store requires in-app
+// deletion for any app that lets players create an account. Runs the
+// delete_own_account function from supabase/schema.sql.
+export async function deleteAccount(): Promise<void> {
+  // A queued save would otherwise try to re-create the deleted account's row.
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  pending = null;
+  await sending;
+  const { error } = await supabase.rpc("delete_own_account");
+  if (error) throw error;
+  // "local": the server session is already gone with the account.
+  await supabase.auth.signOut({ scope: "local" });
 }
